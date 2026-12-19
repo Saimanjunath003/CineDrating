@@ -83,6 +83,13 @@ textarea{width:100%;min-height:76px;border:3px solid var(--ink);background:var(-
 .ftin{border-top:3px solid var(--ink);padding:24px 5vw 40px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center}.ftin b{color:var(--a)}
 .bad span{background:var(--gold)!important;color:#2b1d12!important}
 .rev .row{margin:8px 0 4px}
+.post{border:3px solid var(--ink);background:var(--card);box-shadow:5px 5px 0 var(--ink);padding:14px;margin:22px auto;max-width:620px}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.pimg{width:100%;max-height:520px;object-fit:cover;border:2px solid var(--ink);display:block}
+.mtag{display:flex;gap:10px;align-items:center;margin:10px 0;padding:6px;border:2px dashed var(--ink);background:var(--bg);color:var(--fg);font:inherit;cursor:pointer;text-align:left}
+.mtag img{width:36px;height:54px;object-fit:cover}.pb{white-space:pre-wrap;margin:8px 0;overflow-wrap:anywhere}
+#comp{max-width:620px;margin:0 auto}#comp .rev{background:var(--card)}#comp textarea{margin-bottom:8px}
+.ftabs{justify-content:center;margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -172,7 +179,7 @@ const rowOf=m=>({movie_id:m.id,title:m.title,year:m.year,poster:m.poster,tmdb_ra
 async function hash(p,s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 const mineOf=id=>DB.rv[id]&&DB.rv[id].r[DB.session]||null;
 const cards=(a,sc)=>{a.forEach(m=>cache[m.id]=m);return a.map((m,i)=>{const r=mineOf(m.id);return `<div class="card" data-id="${m.id}" style="animation-delay:${i*30}ms"><div style="position:relative">${poster(m)}<span class="badge">★${(sc&&sc[m.id])||(r&&r.s)||avg(m)||m.rating||"–"}</span></div><h3>${esc(m.title)}</h3><small>${esc(m.year)}</small></div>`}).join("")};
-function nav(){const u=me();$("#nav").innerHTML=`<b class="px logo" id="lg">CINEVERSE</b><span><button id="nh">Home</button>${isAdmin?'<button id="nad" class="hl">Admin</button>':""}${u&&sb?'<button id="nf">Feed</button>':""}${u?`<button id="np">${u.av} ${esc(u.name.split(" ")[0])}</button>`:`<button id="nl">Log in</button><button id="ns" class="hl">Sign up</button>`}</span>`}
+function nav(){const u=me();$("#nav").innerHTML=`<b class="px logo" id="lg">CINEVERSE</b><span><button id="nh">Home</button>${isAdmin?'<button id="nad" class="hl">Admin</button>':""}${sb?'<button id="nf">Feed</button>':""}${u?`<button id="np">${u.av} ${esc(u.name.split(" ")[0])}</button>`:`<button id="nl">Log in</button><button id="ns" class="hl">Sign up</button>`}</span>`}
 $("#nav").onclick=e=>{const b=e.target.closest("button,b");if(!b)return;({lg:showHome,nh:showHome,np:showProfile,nf:showFeed,nad:showAdmin,nl:()=>openAuth("login"),ns:()=>openAuth("signup")})[b.id]()};
 function showHome(){$("#prof").style.display="none";$("#home").style.display="block";scrollTo(0,0)}
 function openAuth(mode){
@@ -240,7 +247,7 @@ async function showProfile(){
     const cp=$("#shcp");if(cp)cp.onclick=async()=>{const url=$("#shl").value;try{if(navigator.share){await navigator.share({title:"My CineVerse ratings",text:"See my movie ratings on CineVerse",url});return}}catch(e){}try{await navigator.clipboard.writeText(url);cp.textContent="COPIED ✓"}catch(e){$("#shl").select()}}}$("#po").onclick=async()=>{if(sb)await sb.auth.signOut();DB.session=null;isAdmin=false;sv();nav();showHome()};
   const r=await recs(u),el=$("#rec");if(el)el.innerHTML=r.length?cards(r):"<p class='meta pad'>Pick genres in Edit Profile to get recommendations.</p>";
 }
-$("#prof").onclick=e=>{const c=e.target.closest(".card");if(c)return openM(c.dataset.id);const u=e.target.closest("[data-u]");if(u&&sb)showPublic(u.dataset.u)};
+$("#prof").onclick=e=>{if(postClick(e))return;const c=e.target.closest(".card");if(c)return openM(c.dataset.id);const u=e.target.closest("[data-u]");if(u&&sb)showPublic(u.dataset.u)};
 const paintStars=()=>document.querySelectorAll("#st b").forEach(b=>b.classList.toggle("on",+b.dataset.n<=star));
 function openM(id){
   cur=cache[id]||list.find(m=>m.id===id);if(!cur)return;
@@ -309,15 +316,90 @@ async function details(m){
     $("#det").innerHTML=`<div class="meta">${j.runtime?j.runtime+" min":""}${j.genres&&j.genres.length?" · "+j.genres.map(g=>esc(g.name)).join(", "):""}${j.tagline?"<br><i>"+esc(j.tagline)+"</i>":""}</div>${cast?`<div class="meta"><b>Cast:</b> ${esc(cast)}</div>`:""}<div class="meta"><b>Where to watch (India):</b> ${pr.flatrate?"Stream: "+esc(nm(pr.flatrate)):""}${pr.rent?" · Rent: "+esc(nm(pr.rent)):""}${pr.buy?" · Buy: "+esc(nm(pr.buy)):""}${!pr.flatrate&&!pr.rent&&!pr.buy?"not listed yet":""} <small>(JustWatch)</small></div>${tr?`<button class="go sm" id="trl" data-k="${esc(tr.key)}">▶ WATCH TRAILER</button><div id="trv"></div>`:""}`;
   }catch(e){}
 }
-async function showFeed(){
+async function showFriends(){
   if(!me()||!sb)return openAuth("login");
   $("#home").style.display="none";$("#prof").style.display="block";scrollTo(0,0);
-  $("#prof").innerHTML='<div class="pf"><h2>FRIENDS FEED</h2><div class="sharebox"><input id="fq" placeholder="Find people by name…"><button class="go sm" id="fgo">SEARCH</button></div><div id="fres"></div><h2 class="sh">LATEST FROM PEOPLE YOU FOLLOW</h2><div id="ffeed"><p class="meta">Loading…</p></div></div>';
+  $("#prof").innerHTML='<div class="pf">'+tabsBar("p")+'<h2>PEOPLE &amp; ACTIVITY</h2><div class="sharebox"><input id="fq" placeholder="Find people by name…"><button class="go sm" id="fgo">SEARCH</button></div><div id="fres"></div><h2 class="sh">LATEST FROM PEOPLE YOU FOLLOW</h2><div id="ffeed"><p class="meta">Loading…</p></div></div>';
   $("#fgo").onclick=async()=>{const q=$("#fq").value.trim().replace(/[%_]/g,"");if(!q)return;const {data}=await sb.from("public_profiles").select("id,name,avatar,bio").ilike("name","%"+q+"%").limit(12);$("#fres").innerHTML=(data||[]).map(p=>`<div class="rev"><button class="lk" data-u="${p.id}">${esc(p.avatar||"🎬")} ${esc(p.name)}</button> <span class="meta">${esc(p.bio||"")}</span></div>`).join("")||'<p class="meta">No public profiles found.</p>'};
   const {data:f}=await sb.from("follows").select("following").eq("follower",DB.session),ids=(f||[]).map(x=>x.following);
   if(!ids.length){$("#ffeed").innerHTML='<p class="meta pad">Follow people to see what they rate. Search above, or open a friend’s shared profile link and click Follow.</p>';return}
   const {data:r}=await sb.from("ratings").select("*").in("user_id",ids).order("updated_at",{ascending:false}).limit(40);
   $("#ffeed").innerHTML=(r||[]).map(x=>`<div class="rev"><button class="lk" data-u="${x.user_id}">${esc(x.user_name)}</button> rated <b>${esc(x.title)}</b> <span style="color:var(--gold)">★ ${x.score}/10</span>${x.review?"<br>"+esc(x.review):""}</div>`).join("")||'<p class="meta pad">No ratings yet from people you follow.</p>';
+}
+let POSTS=[],PX={likes:[],comments:[]},PT="e",PAGE=0,PMORE=false,tag=null,pimg=null;const POPEN=new Set();
+const okImg=u=>!!u&&u.startsWith(SB_URL+"/storage/v1/object/public/posts/"),okPoster=u=>!!u&&u.startsWith("https://image.tmdb.org/");
+const tabsBar=a=>`<div class="chips2 ftabs">${[["e","EVERYONE"],["f","FOLLOWING"],["p","PEOPLE"]].map(([k,v])=>`<button data-ft="${k}" class="${a===k?"on":""}">${v}</button>`).join("")}</div>`;
+const ago=t=>{const m=Math.floor((Date.now()-new Date(t))/6e4);return m<1?"just now":m<60?m+"m ago":m<1440?Math.floor(m/60)+"h ago":Math.floor(m/1440)+"d ago"};
+function shrink(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const sc=Math.min(1,1080/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext("2d").drawImage(img,0,0,c.width,c.height);c.toBlob(b=>b?res(b):rej(),"image/jpeg",.82)};img.onerror=rej;img.src=URL.createObjectURL(file)})}
+async function showFeed(tab){
+  if(!sb)return;PT=tab||"e";
+  if(PT==="f"&&!me())return openAuth("login");
+  $("#home").style.display="none";$("#prof").style.display="block";scrollTo(0,0);
+  if(PT==="p")return showFriends();
+  $("#prof").innerHTML=`<div class="pf">${tabsBar(PT)}<div id="comp"></div><div id="plist"><p class="meta">Loading posts…</p></div></div>`;
+  composer();PAGE=0;POSTS=[];PX={likes:[],comments:[]};await loadPosts();
+}
+function composer(){
+  const el=$("#comp");if(!el)return;tag=null;pimg=null;
+  if(!me()){el.innerHTML='<div class="rev"><button class="go sm" id="plg">LOG IN TO POST</button></div>';return}
+  el.innerHTML=`<div class="rev"><textarea id="pbody" maxlength="500" placeholder="Share your thoughts on a movie…"></textarea><div class="row"><input class="ci" id="ptag" placeholder="🎬 Tag a movie (type a title)" autocomplete="off"><label class="go sm" style="cursor:pointer">📷 PHOTO<input type="file" id="pfile" accept="image/*" hidden></label></div><div id="tsug"></div><div id="ptagged" class="meta"></div><div id="pprev"></div><button class="go sm" id="ppost">POST</button> <span class="meta" id="pmsg"></span></div>`;
+  let t;$("#ptag").oninput=e=>{clearTimeout(t);t=setTimeout(async()=>{const q=e.target.value.trim();if(q.length<2){$("#tsug").innerHTML="";return}
+    let r=[];if(live){try{const j=await (await fetch(`${API}/search/movie?api_key=${TMDB_KEY}&query=${encodeURIComponent(q)}`)).json();r=(j.results||[]).slice(0,5).map(map)}catch(x){}}else r=DEMO.filter(m=>m.title.toLowerCase().includes(q.toLowerCase())).slice(0,5);
+    r.forEach(m=>{if(!cache[m.id])cache[m.id]=m});$("#tsug").innerHTML=r.map(m=>`<button class="lk" data-tg="${m.id}">${esc(m.title)} (${esc(m.year)})</button>`).join("<br>")},350)};
+  $("#pfile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{pimg=await shrink(f);$("#pprev").innerHTML=`<img src="${URL.createObjectURL(pimg)}" alt="preview" style="max-width:100%;max-height:240px;border:3px solid var(--ink);margin:8px 0">`}catch(x){$("#pmsg").textContent="Could not read that image."}};
+  $("#ppost").onclick=submitPost;
+}
+async function submitPost(){
+  const body=$("#pbody").value.trim(),msg=m=>{$("#pmsg").textContent=m};
+  if(!body&&!pimg)return msg("Write something or add a photo.");
+  $("#ppost").disabled=true;msg("Posting…");let url=null;
+  if(pimg){const path=`${DB.session}/${Date.now()}.jpg`,up=await sb.storage.from("posts").upload(path,pimg,{contentType:"image/jpeg"});
+    if(up.error){$("#ppost").disabled=false;return msg("Photo upload failed: "+up.error.message)}url=sb.storage.from("posts").getPublicUrl(path).data.publicUrl}
+  const u=me(),row={user_id:DB.session,user_name:u.name,user_avatar:u.av,body:body.slice(0,500),image_url:url};
+  if(tag){row.movie_id=tag.id;row.movie_title=tag.title;row.movie_year=tag.year;row.movie_poster=tag.poster||null}
+  const r=await sb.from("posts").insert(row);
+  if(r.error){$("#ppost").disabled=false;return msg("Could not post: "+r.error.message)}
+  showFeed(PT);
+}
+async function loadPosts(){
+  let q=sb.from("posts").select("*").order("created_at",{ascending:false}).range(PAGE*20,PAGE*20+19);
+  if(PT==="f"){const {data:f}=await sb.from("follows").select("following").eq("follower",DB.session),ids=(f||[]).map(x=>x.following);
+    if(!ids.length){$("#plist").innerHTML='<p class="meta pad">Follow people to see their posts here. Use the PEOPLE tab to find them.</p>';return}q=q.in("user_id",ids)}
+  const {data,error}=await q;
+  if(error){$("#plist").innerHTML='<p class="meta pad">Could not load posts: '+esc(error.message)+'</p>';return}
+  const ids=data.map(p=>p.id);
+  if(ids.length){const [l,c]=await Promise.all([sb.from("post_likes").select("*").in("post_id",ids),sb.from("post_comments").select("*").in("post_id",ids).order("created_at")]);PX.likes=PX.likes.concat(l.data||[]);PX.comments=PX.comments.concat(c.data||[])}
+  POSTS=POSTS.concat(data);PMORE=data.length===20;renderPosts();
+}
+function renderPosts(){
+  const el=$("#plist");if(!el)return;
+  el.innerHTML=(POSTS.map(p=>{
+    const lk=PX.likes.filter(l=>l.post_id===p.id),liked=lk.some(l=>l.user_id===DB.session),cs=PX.comments.filter(c=>c.post_id===p.id),mine=p.user_id===DB.session;
+    return `<div class="post"><div class="ph"><button class="lk" data-u="${p.user_id}">${esc(p.user_avatar||"🎬")} <b>${esc(p.user_name)}</b></button><span class="meta">${ago(p.created_at)}${(mine||isAdmin)?` · <button class="lk" data-pdel="${p.id}">delete</button>`:""}</span></div>
+    ${okImg(p.image_url)?`<img class="pimg" src="${esc(p.image_url)}" alt="Post photo" loading="lazy">`:""}
+    ${p.movie_id?`<button class="mtag" data-pm="${p.id}">${okPoster(p.movie_poster)?`<img src="${esc(p.movie_poster)}" alt="">`:"🎬"}<span><b>${esc(p.movie_title)}</b><br><small>${esc(p.movie_year||"")}</small></span></button>`:""}
+    ${p.body?`<p class="pb">${esc(p.body)}</p>`:""}
+    <div class="row"><button class="go sm" data-pl="${p.id}">${liked?"♥":"♡"} ${lk.length}</button><button class="go sm" data-pcm="${p.id}">💬 ${cs.length}</button></div>
+    <div style="display:${POPEN.has(p.id)?"block":"none"}">${cs.map(c=>`<div class="meta"><b>${esc(c.user_name)}:</b> ${esc(c.body)}${(c.user_id===DB.session||isAdmin)?` <button class="lk" data-pdc="${c.id}">delete</button>`:""}</div>`).join("")}<div class="row"><input class="ci" id="pc-${p.id}" placeholder="Add a comment…" maxlength="300"><button class="go sm" data-pcp="${p.id}">POST</button></div></div></div>`}).join("")||'<p class="meta pad" style="text-align:center">No posts yet — be the first!</p>')+(PMORE?'<button class="more" id="pmore">LOAD MORE</button>':"");
+}
+function postClick(e){
+  const t=e.target,g=a=>t.closest("["+a+"]");let x;
+  if(x=g("data-ft")){showFeed(x.dataset.ft);return true}
+  if(t.id==="plg"){openAuth("login");return true}
+  if(x=g("data-tg")){const m=cache[x.dataset.tg];if(m){tag=snap(m);$("#ptagged").innerHTML=`Tagged: <b>${esc(m.title)}</b> <button class="lk" id="tgx">remove</button>`;$("#tsug").innerHTML="";$("#ptag").value=""}return true}
+  if(t.id==="tgx"){tag=null;$("#ptagged").innerHTML="";return true}
+  if(t.id==="pmore"){PAGE++;loadPosts();return true}
+  if(x=g("data-pm")){const p=POSTS.find(q=>String(q.id)===x.dataset.pm);if(p){if(!cache[p.movie_id])cache[p.movie_id]={id:p.movie_id,title:p.movie_title,year:p.movie_year,poster:okPoster(p.movie_poster)?p.movie_poster:null,rating:"–",overview:"",hue:0,g:[]};openM(p.movie_id)}return true}
+  if(x=g("data-pl")){if(!me()){openAuth("login");return true}const id=+x.dataset.pl,i=PX.likes.findIndex(l=>l.post_id===id&&l.user_id===DB.session);
+    if(i<0){PX.likes.push({post_id:id,user_id:DB.session});sb.from("post_likes").insert({post_id:id,user_id:DB.session}).then(()=>{})}else{PX.likes.splice(i,1);sb.from("post_likes").delete().match({post_id:id,user_id:DB.session}).then(()=>{})}
+    renderPosts();return true}
+  if(x=g("data-pcm")){const id=+x.dataset.pcm;POPEN.has(id)?POPEN.delete(id):POPEN.add(id);renderPosts();return true}
+  if(x=g("data-pcp")){if(!me()){openAuth("login");return true}const id=+x.dataset.pcp,b=$("#pc-"+id).value.trim();if(!b)return true;
+    sb.from("post_comments").insert({post_id:id,user_id:DB.session,user_name:me().name,body:b.slice(0,300)}).select().single().then(r=>{if(r.data){PX.comments.push(r.data);POPEN.add(id);renderPosts()}});return true}
+  if(x=g("data-pdel")){if(x.dataset.s!=="1"){x.dataset.s="1";x.textContent="sure?";return true}const id=+x.dataset.pdel,p=POSTS.find(q=>q.id===id);
+    sb.from("posts").delete().eq("id",id).then(()=>{if(p&&okImg(p.image_url)){const pth=p.image_url.split("/posts/")[1];if(pth)sb.storage.from("posts").remove([decodeURIComponent(pth)]).then(()=>{})}POSTS=POSTS.filter(q=>q.id!==id);renderPosts()});return true}
+  if(x=g("data-pdc")){const id=+x.dataset.pdc;sb.from("post_comments").delete().eq("id",id).then(()=>{PX.comments=PX.comments.filter(c=>c.id!==id);renderPosts()});return true}
+  return false;
 }
 function ft(){
   $("#ft").innerHTML=`<div class="ftin"><b class="px">CINEVERSE</b><span class="meta">Retro movie reviews from every language.</span><div><button class="lk" id="fab">About</button> · <button class="lk" id="fpr">Privacy</button>${CONTACT?` · <a href="mailto:${esc(CONTACT)}">Contact</a>`:""}</div><small class="meta">This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability data by JustWatch.</small></div>`;
