@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CineVerse – Retro Movie Reviews</title>
+<meta name="claude:search" content="CineVerse is a retro-style movie review website. Browse latest, popular and top rated films from every industry and language (Telugu, Hindi, Tamil, Kannada, Malayalam, Hollywood, Korean and more), search, rate with stars and write reviews. A pop-up announces the newest release on opening. Looks like a vintage cinema poster with a marquee.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Mono:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#f3e6c8;--fg:#2b1d12;--card:#fff6df;--ink:#2b1d12;--a:#d6452b;--b:#1f6f78;--gold:#e8a21a;--mut:#6d5a45;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#1c1410;--fg:#f3e6c8;--card:#2a1e16;--ink:#f3e6c8;--mut:#b9a68a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#1c1410;--fg:#f3e6c8;--card:#2a1e16;--ink:#f3e6c8;--mut:#b9a68a}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Space Mono",ui-monospace,Menlo,monospace;background-image:radial-gradient(var(--mut) 1px,transparent 1px);background-size:22px 22px;background-position:0 0}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 2px,rgba(0,0,0,.04) 2px 3px)}
+h1,h2,.px{font-family:"Press Start 2P",ui-monospace,monospace;line-height:1.5}
+header{text-align:center;padding:26px 5vw 10px}
+header h1{font-size:clamp(1.3rem,5vw,2.6rem);margin:0;color:var(--a);text-shadow:4px 4px 0 var(--ink)}
+header p{color:var(--mut);margin:12px 0 0}
+.mq{border-block:3px solid var(--ink);background:var(--a);color:#fff6df;overflow:hidden;white-space:nowrap;margin:18px 0}
+.mq span{display:inline-block;padding:8px 0;font-size:.75rem;animation:mq 28s linear infinite}
+@keyframes mq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:0 5vw}
+.bar input{flex:1 1 260px;max-width:420px;padding:11px 14px;border:3px solid var(--ink);background:var(--card);color:var(--fg);font:inherit;box-shadow:4px 4px 0 var(--ink);outline:none}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:16px 5vw 0}
+.chips button{padding:8px 12px;border:3px solid var(--ink);background:var(--card);color:var(--fg);font:700 .78rem "Space Mono",monospace;cursor:pointer;box-shadow:3px 3px 0 var(--ink);transition:transform .1s,box-shadow .1s}
+.chips button:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+.chips button.on{background:var(--gold);color:#2b1d12;transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+#sorts button.on{background:var(--b);color:#fff6df}
+#msg{text-align:center;color:var(--mut);font-size:.8rem;padding:14px 5vw 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:26px;padding:24px 5vw 30px}
+.card{cursor:pointer;background:var(--card);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:8px;transition:transform .12s,box-shadow .12s;animation:in .4s both}
+.card:hover{transform:translate(-3px,-3px);box-shadow:9px 9px 0 var(--ink)}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+.poster{aspect-ratio:2/3;position:relative;overflow:hidden;border:2px solid var(--ink);display:flex;align-items:flex-end;padding:10px;font:.7rem "Press Start 2P",monospace;color:#fff6df;line-height:1.6}
+.poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--card)}
+.badge{position:absolute;top:6px;left:6px;background:var(--gold);color:#2b1d12;border:2px solid var(--ink);padding:2px 6px;font-weight:700;font-size:.75rem}
+.card h3{margin:10px 2px 2px;font-size:.82rem}.card small{color:var(--mut);margin:0 2px;font-size:.72rem}
+.more{display:block;margin:0 auto 70px;padding:14px 26px;border:3px solid var(--ink);background:var(--a);color:#fff6df;font:.7rem "Press Start 2P",monospace;cursor:pointer;box-shadow:5px 5px 0 var(--ink)}
+.more:active{transform:translate(4px,4px);box-shadow:none}
+.modal{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(20,12,6,.75);padding:20px}
+.modal.on{display:flex}
+.box{position:relative;width:min(860px,100%);max-height:90vh;overflow:auto;background:var(--bg);border:4px solid var(--ink);box-shadow:10px 10px 0 var(--ink);padding:22px;display:grid;grid-template-columns:230px 1fr;gap:22px}
+@media(max-width:700px){.box{grid-template-columns:1fr}}
+.box h2{font-size:1rem;margin:0 0 8px}.meta{color:var(--mut);font-size:.8rem;margin-bottom:10px}
+.stars{display:flex;gap:4px;margin:8px 0}.stars b{font-size:1.9rem;cursor:pointer;color:var(--mut);line-height:1}.stars b.on{color:var(--gold);text-shadow:2px 2px 0 var(--ink)}
+textarea{width:100%;min-height:76px;border:3px solid var(--ink);background:var(--card);color:var(--fg);padding:10px;font:inherit}
+.go{margin-top:10px;padding:11px 18px;border:3px solid var(--ink);background:var(--b);color:#fff6df;font:700 .85rem "Space Mono",monospace;cursor:pointer;box-shadow:4px 4px 0 var(--ink)}
+.rev{border:2px dashed var(--ink);padding:10px;margin-top:10px;font-size:.85rem}
+.x{position:absolute;top:8px;right:10px;font-size:1.8rem;background:none;border:0;color:var(--fg);cursor:pointer}
+#pop{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:rgba(20,12,6,.85);transition:opacity .5s}
+#pop.off{opacity:0;pointer-events:none}
+.pb{width:min(320px,88vw);background:var(--card);border:4px solid var(--ink);box-shadow:10px 10px 0 var(--gold);padding:14px;text-align:center;animation:bounce .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bounce{from{transform:scale(.4) rotate(-6deg);opacity:0}}
+.pb .tag{display:inline-block;background:var(--a);color:#fff6df;font:.6rem "Press Start 2P",monospace;padding:8px 10px;margin-bottom:10px;animation:bl .6s steps(2) infinite}
+@keyframes bl{50%{background:var(--gold);color:#2b1d12}}
+.pb h2{font-size:.8rem;margin:10px 0 0}
+.pb .poster{aspect-ratio:2/3}
+
+#nav{position:sticky;top:0;z-index:30;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 5vw;background:var(--bg);border-bottom:3px solid var(--ink)}
+#nav .logo{cursor:pointer;color:var(--a);font-size:.8rem}#nav span{display:flex;gap:8px;flex-wrap:wrap}
+#nav button{padding:8px 12px;border:3px solid var(--ink);background:var(--card);color:var(--fg);font:700 .78rem "Space Mono",monospace;cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
+#nav button.hl{background:var(--gold);color:#2b1d12}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}.go.sm{padding:8px 12px;font-size:.75rem;margin:0}.go.alt{background:var(--a)}
+.stars b{font-size:1.25rem}.fm{display:flex;flex-direction:column;gap:10px}
+.fm input,.fm textarea{padding:10px;border:3px solid var(--ink);background:var(--card);color:var(--fg);font:inherit}
+.err{color:var(--a);font-weight:700;min-height:1em;font-size:.85rem}.lk{background:none;border:0;color:var(--b);font:inherit;text-decoration:underline;cursor:pointer;padding:0}
+.chips2{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.chips2 button{padding:6px 10px;border:3px solid var(--ink);background:var(--card);color:var(--fg);font:700 .75rem "Space Mono",monospace;cursor:pointer}
+.chips2 button.on{background:var(--gold);color:#2b1d12}
+.pf{padding:20px 5vw 70px}.pfh{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.bigav{font-size:4rem;width:110px;height:110px;display:flex;align-items:center;justify-content:center;background:var(--gold);border:4px solid var(--ink);box-shadow:6px 6px 0 var(--ink)}
+.pfh h2{font-size:1.1rem;margin:0 0 6px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px;margin:22px 0}
+.stats div{border:3px solid var(--ink);background:var(--card);padding:12px;text-align:center;box-shadow:4px 4px 0 var(--ink);font-size:.75rem}
+.stats b{display:block;font:1rem "Press Start 2P",monospace;color:var(--a);margin-bottom:8px}
+.tastes span{background:var(--b);color:#fff6df;padding:4px 8px;font-size:.72rem;border:2px solid var(--ink)}
+.sh{font-size:.85rem;margin:34px 0 0;border-bottom:3px solid var(--ink);padding-bottom:10px}
+.grid.mini{padding:20px 0 0;grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.pad{padding:12px 0}
+.tb{border-collapse:collapse;width:100%;font-size:.78rem;margin-top:14px}.tb th,.tb td{border:2px solid var(--ink);padding:6px 8px;text-align:left;vertical-align:top}.tb th{background:var(--gold);color:#2b1d12}
+</style>
+</head>
+<body>
+<div id="pop"><div class="pb" id="pb"></div></div>
+<nav id="nav"></nav><div id="home"><header><h1>★ CINEVERSE ★</h1><p>Every movie. Every language. Your review.</p></header>
+<div class="mq"><span id="mq">★ NOW SHOWING: MOVIES FROM EVERY STATE &amp; EVERY COUNTRY ★ RATE IT ★ REVIEW IT ★ NOW SHOWING: MOVIES FROM EVERY STATE &amp; EVERY COUNTRY ★ RATE IT ★ REVIEW IT ★ </span></div>
+<div class="bar"><input id="q" placeholder="Search any movie in the world…" autocomplete="off"></div>
+<div class="chips" id="langs"></div>
+<div class="chips" id="sorts"><button data-s="latest" class="on">New Releases</button><button data-s="popular">Popular</button><button data-s="top">Top Rated</button></div>
+<div id="msg"></div>
+<main class="grid" id="grid"></main>
+<button class="more" id="more">LOAD MORE</button></div><div id="prof" style="display:none"></div>
+<div class="modal" id="m"><div class="box" id="box"></div></div><div class="modal" id="auth"><div class="box" id="abox" style="display:block;max-width:560px"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+// Paste your Supabase Project URL and anon (public) key here. Leave empty = browser-only mode.
+const SB_URL="https://potfpnufzolkjgizktjv.supabase.co",SB_KEY="sb_publishable_f5KFlJPP2H6c7PLiQgGIHg_atHoVHJI";
+let isAdmin=false;const NAMES={};
+const sb=(SB_URL&&window.supabase)?window.supabase.createClient(SB_URL,SB_KEY):null;
+const TMDB_KEY="c8bc35e798747f0a3083e480c0816209";
+const IMG="https://image.tmdb.org/t/p/w500",API="https://api.themoviedb.org/3";
+const LANGS=[["","All"],["te","Telugu"],["hi","Hindi"],["ta","Tamil"],["kn","Kannada"],["ml","Malayalam"],["bn","Bengali"],["mr","Marathi"],["pa","Punjabi"],["gu","Gujarati"],["en","English"],["ko","Korean"],["ja","Japanese"],["es","Spanish"],["fr","French"],["zh","Chinese"]];
+const DEMO=[["Neon Requiem","2026",8.6,"A hacker hunts a ghost inside a dying city’s power grid."],["The Last Monsoon","2026",8.2,"Two strangers share one train through a flood-struck land."],["Crimson Orbit","2026",7.9,"A failing space station, one escape pod, three survivors."],["Paper Kingdoms","2025",8.8,"A girl folds paper into whole new worlds."],["Midnight Biryani","2025",7.4,"A chef’s heist comedy across the city after dark."],["Echoes of Aarav","2025",8.4,"A son rebuilds his late father’s unfinished film."],["Dust Protocol","2026",7.7,"The last robot on Earth keeps a garden alive."],["Lanterns","2025",8.1,"A village releases lanterns, each carrying a secret."]].map((d,i)=>({id:"d"+i,title:d[0],year:d[1],rating:d[2],overview:d[3],hue:(i*47)%360}));
+let lang="",sort="latest",page=1,list=[],store={},cur,star=0,term="",live=!!TMDB_KEY;
+try{store=JSON.parse(localStorage.getItem("cv")||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem("cv",JSON.stringify(store))}catch(e){}};
+const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const today=new Date().toISOString().slice(0,10);
+const map=m=>({id:"t"+m.id,title:m.title,year:(m.release_date||"").slice(0,4),rating:+(m.vote_average||0).toFixed(1),overview:m.overview,poster:m.poster_path?IMG+m.poster_path:null,hue:m.id%360,g:m.genre_ids||[]});
+function url(){
+  if(term)return `${API}/search/movie?api_key=${TMDB_KEY}&query=${encodeURIComponent(term)}&page=${page}`;
+  let u=`${API}/discover/movie?api_key=${TMDB_KEY}&page=${page}&include_adult=false`;
+  if(lang)u+=`&with_original_language=${lang}`;
+  if(sort==="latest")u+=`&sort_by=primary_release_date.desc&primary_release_date.lte=${today}&vote_count.gte=${lang?1:3}`;
+  if(sort==="popular")u+="&sort_by=popularity.desc";
+  if(sort==="top")u+=`&sort_by=vote_average.desc&vote_count.gte=${lang?50:300}`;
+  return u;
+}
+async function load(more){
+  if(!more){page=1;list=[]}
+  $("#msg").textContent="";
+  if(live){
+    try{
+      const j=await (await fetch(url())).json();
+      if(!j.results)throw 0;
+      list=list.concat(j.results.map(map));$("#more").style.display=page<j.total_pages?"block":"none";draw();cloudAvgs();return;
+    }catch(e){live=false;$("#msg").textContent="Live data unavailable here — showing demo movies."}
+  }else $("#msg").textContent="Demo mode: deploy the site to see every real movie and official poster.";
+  list=DEMO;$("#more").style.display="none";draw();
+}
+const poster=m=>`<div class="poster" style="background:linear-gradient(160deg,hsl(${m.hue} 60% 38%),hsl(${(m.hue+50)%360} 55% 16%))">${m.poster?`<img src="${m.poster}" alt="${esc(m.title)} poster" loading="lazy">`:esc(m.title)}</div>`;
+function draw(){
+  const v=live?list:list.filter(m=>m.title.toLowerCase().includes(term.toLowerCase()));
+  v.forEach(m=>cache[m.id]=m);$("#grid").innerHTML=v.map((m,i)=>`<div class="card" data-id="${m.id}" style="animation-delay:${(i%20)*30}ms"><div style="position:relative">${poster(m)}<span class="badge">★${avg(m)||m.rating||"–"}</span></div><h3>${esc(m.title)}</h3><small>${esc(m.year)}</small></div>`).join("")||"<p style='grid-column:1/-1;text-align:center'>No movies found.</p>";
+}
+$("#langs").innerHTML=LANGS.map(l=>`<button data-l="${l[0]}" class="${l[0]?"":"on"}">${l[1]}</button>`).join("");
+$("#langs").onclick=e=>{const b=e.target.closest("button");if(!b)return;document.querySelectorAll("#langs button").forEach(x=>x.classList.remove("on"));b.classList.add("on");lang=b.dataset.l;term="";$("#q").value="";load()};
+$("#sorts").onclick=e=>{const b=e.target.closest("button");if(!b)return;document.querySelectorAll("#sorts button").forEach(x=>x.classList.remove("on"));b.classList.add("on");sort=b.dataset.s;term="";$("#q").value="";load()};
+let t;$("#q").oninput=e=>{clearTimeout(t);t=setTimeout(()=>{term=e.target.value.trim();live?load():draw()},350)};
+$("#more").onclick=()=>{page++;load(true)};
+$("#grid").onclick=e=>{const c=e.target.closest(".card");if(c)openM(c.dataset.id)};
+const GEN={28:"Action",12:"Adventure",16:"Animation",35:"Comedy",80:"Crime",99:"Documentary",18:"Drama",10751:"Family",14:"Fantasy",36:"History",27:"Horror",10402:"Music",9648:"Mystery",10749:"Romance",878:"Sci-Fi",53:"Thriller",10752:"War"};
+const AV=["🎬","🍿","🎞️","📽️","🦸","👽","🤖","🧙"];
+let DB={users:{},session:null,rv:{},mv:{},fav:{},wl:{}};
+try{DB=Object.assign(DB,JSON.parse(localStorage.getItem("cv2")||"{}"))}catch(e){}
+if(sb)DB={users:{},session:null,rv:{},mv:{},fav:{},wl:{}};
+const sv=()=>{if(sb)return;try{localStorage.setItem("cv2",JSON.stringify(DB))}catch(e){}};
+const me=()=>DB.session&&DB.users[DB.session]||null,cache={};
+const snap=m=>({id:m.id,title:m.title,year:m.year,rating:m.rating,overview:m.overview,poster:m.poster,hue:m.hue,g:m.g||[]});
+const avg=m=>{const r=DB.rv[m.id];if(!r)return null;const v=Object.values(r.r).map(x=>x.s);return v.length?(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1):null};
+const sn=x=>({id:x.movie_id,title:x.title,year:x.year,rating:x.tmdb_rating,overview:x.overview||"",poster:x.poster,hue:(parseInt(String(x.movie_id).replace(/\D/g,""))||0)%360,g:x.genres||[]});
+async function cloudLoad(){
+  const {data:{session}}=await sb.auth.getSession();if(!session){DB.session=null;isAdmin=false;return}
+  const id=session.user.id;DB.session=id;
+  const [p,r,l,a]=await Promise.all([sb.from("profiles").select("*").eq("id",id).maybeSingle(),sb.from("ratings").select("*").eq("user_id",id),sb.from("lists").select("*").eq("user_id",id),sb.from("admins").select("user_id").eq("user_id",id)]);
+  const pr=p.data||{};DB.users[id]={name:pr.name||session.user.email.split("@")[0],email:session.user.email,av:pr.avatar||"🎬",bio:pr.bio||"",genres:pr.genres||[],langs:pr.langs||[]};
+  DB.rv={};DB.mv={};DB.fav={[id]:[]};DB.wl={[id]:[]};
+  (r.data||[]).forEach(x=>{DB.mv[x.movie_id]=sn(x);(DB.rv[x.movie_id]=DB.rv[x.movie_id]||{r:{}}).r[id]={s:x.score,t:x.review||""}});
+  (l.data||[]).forEach(x=>{DB.mv[x.movie_id]=sn(x);DB[x.kind==="fav"?"fav":"wl"][id].push(x.movie_id)});
+  isAdmin=!!(a.data&&a.data.length);
+}
+async function cloudReviews(id){if(!sb)return;const {data}=await sb.from("ratings").select("user_id,user_name,score,review").eq("movie_id",id);if(!data||!cur||cur.id!==id)return;const e=DB.rv[id]=DB.rv[id]||{r:{}};data.forEach(x=>{e.r[x.user_id]={s:x.score,t:x.review||""};NAMES[x.user_id]=x.user_name});rv()}
+async function cloudAvgs(){if(!sb||!list.length)return;const {data}=await sb.from("ratings").select("user_id,movie_id,score,user_name").in("movie_id",list.map(m=>m.id));if(!data||!data.length)return;data.forEach(x=>{const e=DB.rv[x.movie_id]=DB.rv[x.movie_id]||{r:{}};e.r[x.user_id]=Object.assign({t:""},e.r[x.user_id],{s:x.score});NAMES[x.user_id]=x.user_name});draw()}
+const rowOf=m=>({movie_id:m.id,title:m.title,year:m.year,poster:m.poster,tmdb_rating:m.rating,overview:(m.overview||"").slice(0,400),genres:m.g||[]});
+async function hash(p,s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+const mineOf=id=>DB.rv[id]&&DB.rv[id].r[DB.session]||null;
+const cards=a=>{a.forEach(m=>cache[m.id]=m);return a.map((m,i)=>{const r=mineOf(m.id);return `<div class="card" data-id="${m.id}" style="animation-delay:${i*30}ms"><div style="position:relative">${poster(m)}<span class="badge">★${(r&&r.s)||avg(m)||m.rating||"–"}</span></div><h3>${esc(m.title)}</h3><small>${esc(m.year)}</small></div>`}).join("")};
+function nav(){const u=me();$("#nav").innerHTML=`<b class="px logo" id="lg">CINEVERSE</b><span><button id="nh">Home</button>${isAdmin?'<button id="nad" class="hl">Admin</button>':""}${u?`<button id="np">${u.av} ${esc(u.name.split(" ")[0])}</button>`:`<button id="nl">Log in</button><button id="ns" class="hl">Sign up</button>`}</span>`}
+$("#nav").onclick=e=>{const b=e.target.closest("button,b");if(!b)return;({lg:showHome,nh:showHome,np:showProfile,nad:showAdmin,nl:()=>openAuth("login"),ns:()=>openAuth("signup")})[b.id]()};
+function showHome(){$("#prof").style.display="none";$("#home").style.display="block";scrollTo(0,0)}
+function openAuth(mode){
+  const su=mode==="signup";
+  $("#abox").innerHTML=`<button class="x" id="ax" aria-label="Close">×</button><h2>${su?"CREATE ACCOUNT":"LOG IN"}</h2><div class="fm">${su?'<input id="an" placeholder="Your name">':""}<input id="ae" type="email" placeholder="Email"><input id="ap" type="password" placeholder="Password (min 6 characters)"><div id="aerr" class="err"></div><button class="go" id="asub">${su?"SIGN UP":"LOG IN"}</button><div class="meta">${su?"Have an account?":"New here?"} <button class="lk" id="asw">${su?"Log in":"Sign up"}</button></div></div>`;
+  $("#auth").classList.add("on");
+  $("#ax").onclick=()=>$("#auth").classList.remove("on");
+  $("#asw").onclick=()=>openAuth(su?"login":"signup");
+  $("#asub").onclick=async()=>{
+    const em=$("#ae").value.trim().toLowerCase(),pw=$("#ap").value,err=t=>{$("#aerr").textContent=t};
+    if(!/^\S+@\S+\.\S+$/.test(em))return err("Enter a valid email.");
+    if(pw.length<6)return err("Password needs 6+ characters.");
+    if(sb){err("Please wait…");
+      if(su){const nm=$("#an").value.trim();if(!nm)return err("Enter your name.");
+        const {data,error}=await sb.auth.signUp({email:em,password:pw,options:{data:{name:nm}}});
+        if(error)return err(error.message);
+        if(!data.session)return err("Account created. Check your email to confirm, then log in.");
+        await cloudLoad();nav();editProfile(true)}
+      else{const {error}=await sb.auth.signInWithPassword({email:em,password:pw});if(error)return err(error.message);
+        await cloudLoad();$("#auth").classList.remove("on");nav();showProfile()}
+      return}
+    if(su){const nm=$("#an").value.trim();if(!nm)return err("Enter your name.");if(DB.users[em])return err("Account exists. Please log in.");
+      const salt=Math.random().toString(36).slice(2);DB.users[em]={name:nm,salt,h:await hash(pw,salt),av:"🎬",bio:"",genres:[],langs:[]};DB.session=em;sv();nav();editProfile(true)}
+    else{const u=DB.users[em];if(!u||u.h!==await hash(pw,u.salt))return err("Wrong email or password.");DB.session=em;sv();$("#auth").classList.remove("on");nav();showProfile()}
+  };
+}
+function editProfile(first){
+  const u=me();if(!u)return;let av=u.av,gs=new Set(u.genres.map(Number)),ls=new Set(u.langs);
+  const tg=(set,k,b)=>{set.has(k)?set.delete(k):set.add(k);b.classList.toggle("on")};
+  $("#abox").innerHTML=`<button class="x" id="ax" aria-label="Close">×</button><h2>${first?"WELCOME! YOUR TASTE":"EDIT PROFILE"}</h2><div class="fm"><input id="pn" value="${esc(u.name)}" placeholder="Name"><textarea id="pbio" placeholder="Short bio…">${esc(u.bio)}</textarea><b>Avatar</b><div class="chips2" id="pav">${AV.map(a=>`<button data-a="${a}" class="${a===av?"on":""}">${a}</button>`).join("")}</div><b>Genres you like</b><div class="chips2" id="pg">${Object.entries(GEN).map(([k,v])=>`<button data-g="${k}" class="${gs.has(+k)?"on":""}">${v}</button>`).join("")}</div><b>Languages you watch</b><div class="chips2" id="pl">${LANGS.slice(1).map(l=>`<button data-l="${l[0]}" class="${ls.has(l[0])?"on":""}">${l[1]}</button>`).join("")}</div><button class="go" id="psv">SAVE &amp; GET RECOMMENDATIONS</button></div>`;
+  $("#auth").classList.add("on");$("#ax").onclick=()=>$("#auth").classList.remove("on");
+  $("#pav").onclick=e=>{const b=e.target.closest("button");if(!b)return;av=b.dataset.a;document.querySelectorAll("#pav button").forEach(x=>x.classList.toggle("on",x===b))};
+  $("#pg").onclick=e=>{const b=e.target.closest("button");if(b)tg(gs,+b.dataset.g,b)};
+  $("#pl").onclick=e=>{const b=e.target.closest("button");if(b)tg(ls,b.dataset.l,b)};
+  $("#psv").onclick=()=>{u.name=$("#pn").value.trim()||u.name;u.bio=$("#pbio").value.trim();u.av=av;u.genres=[...gs];u.langs=[...ls];sv();if(sb)sb.from("profiles").update({name:u.name,avatar:u.av,bio:u.bio,genres:u.genres,langs:u.langs}).eq("id",DB.session).then(()=>{});$("#auth").classList.remove("on");nav();showProfile()};
+}
+async function recs(u){
+  if(!live)return DEMO.slice(0,6);
+  const gc={};Object.keys(DB.rv).forEach(id=>{const r=mineOf(id);if(r&&r.s>=8&&DB.mv[id])DB.mv[id].g.forEach(g=>gc[g]=(gc[g]||0)+1)});
+  const learned=Object.entries(gc).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>+x[0]);
+  const g=[...new Set([...u.genres.map(Number),...learned])].join("|"),ls=(u.langs.length?u.langs:[""]).slice(0,3);
+  let out=[];
+  for(const l of ls){try{const j=await (await fetch(`${API}/discover/movie?api_key=${TMDB_KEY}&sort_by=popularity.desc&include_adult=false&vote_count.gte=${l?20:200}&vote_average.gte=6${g?"&with_genres="+g:""}${l?"&with_original_language="+l:""}`)).json();out=out.concat(j.results.map(map))}catch(e){}}
+  const seen=new Set();return out.filter(m=>m.poster&&!mineOf(m.id)&&!seen.has(m.id)&&seen.add(m.id)).slice(0,12);
+}
+async function showProfile(){
+  const u=me();if(!u)return openAuth("login");
+  $("#home").style.display="none";$("#prof").style.display="block";scrollTo(0,0);
+  const mine=Object.keys(DB.rv).filter(id=>mineOf(id)&&DB.mv[id]).map(id=>({m:DB.mv[id],s:mineOf(id).s,t:mineOf(id).t}));
+  const tens=mine.filter(x=>x.s===10).map(x=>x.m),ids=k=>(DB[k][DB.session]||[]).map(id=>DB.mv[id]).filter(Boolean);
+  const gc={};mine.filter(x=>x.s>=7).forEach(x=>x.m.g.forEach(g=>gc[g]=(gc[g]||0)+1));const top=Object.entries(gc).sort((a,b)=>b[1]-a[1])[0];
+  const av=mine.length?(mine.reduce((a,b)=>a+b.s,0)/mine.length).toFixed(1):"–";
+  const sec=(t,a,em)=>`<h2 class="sh">${t}</h2>${a.length?`<div class="grid mini">${cards(a)}</div>`:`<p class="meta pad">${em}</p>`}`;
+  $("#prof").innerHTML=`<div class="pf"><div class="pfh"><div class="bigav">${u.av}</div><div><h2>${esc(u.name)}</h2><p class="meta">${esc(u.bio||"No bio yet.")}</p><button class="go sm" id="pe">EDIT PROFILE</button> <button class="go sm alt" id="po">LOG OUT</button></div></div>
+  <div class="stats"><div><b>${mine.length}</b>Rated</div><div><b>${av}</b>Avg score</div><div><b>${tens.length}</b>10/10s</div><div><b>${mine.filter(x=>x.t).length}</b>Reviews</div><div><b>${top?GEN[top[0]]||"–":"–"}</b>Top genre</div></div>
+  <div class="chips2 tastes">${u.genres.map(g=>`<span>${GEN[g]}</span>`).join("")}${u.langs.map(l=>`<span>${(LANGS.find(x=>x[0]===l)||[0,l])[1]}</span>`).join("")}</div>
+  <h2 class="sh">★ RECOMMENDED FOR YOU</h2><div class="grid mini" id="rec"><p class="meta pad">Finding movies you’ll love…</p></div>
+  ${sec("🏆 MY 10/10 MOVIES",tens,"Rate a movie 10/10 and it appears here.")}${sec("♥ FAVORITES",ids("fav"),"Tap ♡ Favorite on any movie.")}${sec("＋ WATCHLIST",ids("wl"),"Add movies to watch later.")}${sec("✎ MY REVIEWS",mine.filter(x=>x.t).map(x=>x.m),"Your written reviews show here.")}</div>`;
+  $("#pe").onclick=()=>editProfile(false);$("#po").onclick=async()=>{if(sb)await sb.auth.signOut();DB.session=null;isAdmin=false;sv();nav();showHome()};
+  const r=await recs(u),el=$("#rec");if(el)el.innerHTML=r.length?cards(r):"<p class='meta pad'>Pick genres in Edit Profile to get recommendations.</p>";
+}
+$("#prof").onclick=e=>{const c=e.target.closest(".card");if(c)openM(c.dataset.id)};
+const paintStars=()=>document.querySelectorAll("#st b").forEach(b=>b.classList.toggle("on",+b.dataset.n<=star));
+function openM(id){
+  cur=cache[id]||list.find(m=>m.id===id);if(!cur)return;
+  const mine=mineOf(id)||{};star=mine.s||0;const ar=a=>(DB[a][DB.session]||[]).includes(id);
+  $("#box").innerHTML=`<button class="x" id="x" aria-label="Close">×</button><div>${poster(cur)}</div><div><h2>${esc(cur.title)}</h2><div class="meta">${esc(cur.year)} · Critics ★ ${cur.rating}${avg(cur)?" · Community ★ "+avg(cur):""}</div><p>${esc(cur.overview||"No synopsis yet.")}</p><div class="row"><button class="go sm" id="fv">${ar("fav")?"♥ Favorited":"♡ Favorite"}</button><button class="go sm" id="wl">${ar("wl")?"✓ In Watchlist":"+ Watchlist"}</button></div><b>Your rating (out of 10)</b><div class="stars" id="st">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<b data-n="${n}">★</b>`).join("")}</div><textarea id="tx" placeholder="Write your review (optional)…">${esc(mine.t||"")}</textarea><button class="go" id="sub">SAVE RATING</button><div class="meta" id="smsg"></div><div id="rv"></div></div>`;
+  paintStars();rv();$("#m").classList.add("on");cloudReviews(id);
+}
+const rv=()=>{const r=(DB.rv[cur.id]||{r:{}}).r;$("#rv").innerHTML=Object.entries(r).filter(([k,x])=>x.t).map(([k,x])=>`<div class="rev"><b>${esc((DB.users[k]||{}).name||NAMES[k]||"User")}</b> <span style="color:var(--gold)">★ ${x.s}/10</span><br>${esc(x.t)}</div>`).join("")};
+$("#box").onclick=e=>{
+  const t=e.target;if(t.id==="x")return $("#m").classList.remove("on");
+  const s=t.closest("#st b");if(s){star=+s.dataset.n;paintStars();return}
+  if(!["fv","wl","sub"].includes(t.id))return;
+  if(!me()){$("#m").classList.remove("on");return openAuth("login")}
+  if(t.id==="sub"){if(!star){$("#smsg").textContent="Pick a rating from 1 to 10 first.";return}
+    DB.mv[cur.id]=snap(cur);(DB.rv[cur.id]=DB.rv[cur.id]||{r:{}}).r[DB.session]={s:star,t:$("#tx").value.trim()};sv();rv();draw();$("#smsg").textContent="Saved ✓ — see it in your profile.";
+    if(sb)sb.from("ratings").upsert(Object.assign(rowOf(cur),{user_id:DB.session,user_name:me().name,score:star,review:$("#tx").value.trim(),updated_at:new Date().toISOString()})).then(r=>{if(r.error)$("#smsg").textContent="Could not save online: "+r.error.message});
+    return}
+  DB.mv[cur.id]=snap(cur);const k=t.id==="fv"?"fav":"wl",a=DB[k][DB.session]=DB[k][DB.session]||[],i=a.indexOf(cur.id);i<0?a.push(cur.id):a.splice(i,1);sv();
+  if(sb){const kind=t.id;i<0?sb.from("lists").insert(Object.assign(rowOf(cur),{user_id:DB.session,kind})).then(()=>{}):sb.from("lists").delete().match({user_id:DB.session,movie_id:cur.id,kind}).then(()=>{})}
+  t.textContent=t.id==="fv"?(i<0?"♥ Favorited":"♡ Favorite"):(i<0?"✓ In Watchlist":"+ Watchlist");
+};
+$("#m").onclick=e=>{if(e.target.id==="m")$("#m").classList.remove("on")};
+// Latest-release pop-up: shows ~2.5s on open, then fades to the home screen
+async function popup(){
+  let m=DEMO[0];
+  if(live){try{const j=await (await fetch(`${API}/discover/movie?api_key=${TMDB_KEY}&sort_by=primary_release_date.desc&primary_release_date.lte=${today}&vote_count.gte=5&include_adult=false`)).json();const f=j.results.find(r=>r.poster_path);if(f)m=map(f)}catch(e){}}
+  $("#pb").innerHTML=`<div class="tag">★ LATEST MOVIE ★</div>${poster(m)}<h2>${esc(m.title)}</h2><small>${esc(m.year)}</small>`;
+  setTimeout(()=>$("#pop").classList.add("off"),2500);
+}
+$("#pop").onclick=()=>$("#pop").classList.add("off");
+popup();load();nav();
+if(sb)cloudLoad().then(()=>nav()).catch(()=>{});
+async function showAdmin(){
+  if(!sb||!isAdmin)return;
+  $("#home").style.display="none";$("#prof").style.display="block";scrollTo(0,0);
+  $("#prof").innerHTML='<div class="pf"><p class="meta">Loading admin data…</p></div>';
+  const [p,r,l]=await Promise.all([sb.from("profiles").select("*").order("created_at",{ascending:false}),sb.from("ratings").select("*").order("updated_at",{ascending:false}).limit(3000),sb.from("lists").select("user_id,kind")]);
+  const U=p.data||[],R=r.data||[],L=l.data||[],by={};U.forEach(u=>by[u.id]=u);
+  const cnt={};R.forEach(x=>cnt[x.user_id]=(cnt[x.user_id]||0)+1);
+  const av=R.length?(R.reduce((a,b)=>a+b.score,0)/R.length).toFixed(1):"–";
+  const tm={};R.forEach(x=>tm[x.title]=(tm[x.title]||0)+1);const top=Object.entries(tm).sort((a,b)=>b[1]-a[1])[0];
+  const d=x=>(x||"").slice(0,16).replace("T"," ");
+  const tbl=(h,rows)=>`<div style="overflow-x:auto"><table class="tb"><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${rows.map(w=>`<tr>${w.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table></div>`;
+  const rrows=R.map(x=>[d(x.updated_at),(by[x.user_id]||{}).name||x.user_name,(by[x.user_id]||{}).email||"",x.title,x.score+"/10",x.review||""]);
+  $("#prof").innerHTML=`<div class="pf"><h2>ADMIN DASHBOARD</h2><div class="stats"><div><b>${U.length}</b>Users</div><div><b>${R.length}</b>Ratings</div><div><b>${R.filter(x=>x.review).length}</b>Written reviews</div><div><b>${av}</b>Avg score</div><div><b>${L.length}</b>Fav + watchlist</div><div><b>${top?esc(top[0]).slice(0,14):"–"}</b>Most rated</div></div>
+  <button class="go sm" id="csv">DOWNLOAD REVIEWS CSV</button>
+  <h2 class="sh">ALL REVIEWS (WHO REVIEWED WHAT)</h2>${tbl(["Date","User","Email","Movie","Score","Review"],rrows)}
+  <h2 class="sh">ALL USERS</h2>${tbl(["Joined","Name","Email","Ratings","Genres","Languages"],U.map(u=>[d(u.created_at),u.name,u.email,cnt[u.id]||0,(u.genres||[]).map(g=>GEN[g]).join(", "),(u.langs||[]).join(", ")]))}</div>`;
+  $("#csv").onclick=()=>{const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const c=[["Date","User","Email","Movie","Score","Review"],...rrows].map(w=>w.map(q).join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([c],{type:"text/csv"}));a.download="cineverse-reviews.csv";a.click()};
+}
+</script>
+</body>
+</html>
