@@ -79,6 +79,10 @@ textarea{width:100%;min-height:76px;border:3px solid var(--ink);background:var(-
 .grid.mini{padding:20px 0 0;grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.pad{padding:12px 0}
 .tb{border-collapse:collapse;width:100%;font-size:.78rem;margin-top:14px}.tb th,.tb td{border:2px solid var(--ink);padding:6px 8px;text-align:left;vertical-align:top}.tb th{background:var(--gold);color:#2b1d12}
 .sharebox{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 0;align-items:center}.sharebox input{flex:1 1 240px;padding:8px;border:3px solid var(--ink);background:var(--card);color:var(--fg);font:inherit}
+.ci{flex:1 1 160px;padding:8px;border:3px solid var(--ink);background:var(--card);color:var(--fg);font:inherit}
+.ftin{border-top:3px solid var(--ink);padding:24px 5vw 40px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center}.ftin b{color:var(--a)}
+.bad span{background:var(--gold)!important;color:#2b1d12!important}
+.rev .row{margin:8px 0 4px}
 </style>
 </head>
 <body>
@@ -88,21 +92,22 @@ textarea{width:100%;min-height:76px;border:3px solid var(--ink);background:var(-
 <div class="bar"><input id="q" placeholder="Search any movie in the world…" autocomplete="off"></div>
 <div class="chips" id="langs"></div>
 <div class="chips" id="sorts"><button data-s="latest" class="on">New Releases</button><button data-s="popular">Popular</button><button data-s="top">Top Rated</button></div>
-<div id="msg"></div>
+<div class="chips" id="gens"></div><div id="msg"></div>
 <main class="grid" id="grid"></main>
-<button class="more" id="more">LOAD MORE</button></div><div id="prof" style="display:none"></div>
+<button class="more" id="more">LOAD MORE</button></div><div id="prof" style="display:none"></div><footer id="ft"></footer>
 <div class="modal" id="m"><div class="box" id="box"></div></div><div class="modal" id="auth"><div class="box" id="abox" style="display:block;max-width:560px"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 // Paste your Supabase Project URL and anon (public) key here. Leave empty = browser-only mode.
 const SB_URL="https://potfpnufzolkjgizktjv.supabase.co",SB_KEY="sb_publishable_f5KFlJPP2H6c7PLiQgGIHg_atHoVHJI";
-let isAdmin=false;const NAMES={};
+let isAdmin=false;const NAMES={},RX={},CL={},OPEN=new Set();const CONTACT="";
 const sb=(SB_URL&&window.supabase)?window.supabase.createClient(SB_URL,SB_KEY):null;
+if(sb)sb.auth.onAuthStateChange(ev=>{if(ev==="PASSWORD_RECOVERY")newPass()});
 const TMDB_KEY="c8bc35e798747f0a3083e480c0816209";
 const IMG="https://image.tmdb.org/t/p/w500",API="https://api.themoviedb.org/3";
 const LANGS=[["","All"],["te","Telugu"],["hi","Hindi"],["ta","Tamil"],["kn","Kannada"],["ml","Malayalam"],["bn","Bengali"],["mr","Marathi"],["pa","Punjabi"],["gu","Gujarati"],["en","English"],["ko","Korean"],["ja","Japanese"],["es","Spanish"],["fr","French"],["zh","Chinese"]];
 const DEMO=[["Neon Requiem","2026",8.6,"A hacker hunts a ghost inside a dying city’s power grid."],["The Last Monsoon","2026",8.2,"Two strangers share one train through a flood-struck land."],["Crimson Orbit","2026",7.9,"A failing space station, one escape pod, three survivors."],["Paper Kingdoms","2025",8.8,"A girl folds paper into whole new worlds."],["Midnight Biryani","2025",7.4,"A chef’s heist comedy across the city after dark."],["Echoes of Aarav","2025",8.4,"A son rebuilds his late father’s unfinished film."],["Dust Protocol","2026",7.7,"The last robot on Earth keeps a garden alive."],["Lanterns","2025",8.1,"A village releases lanterns, each carrying a secret."]].map((d,i)=>({id:"d"+i,title:d[0],year:d[1],rating:d[2],overview:d[3],hue:(i*47)%360}));
-let lang="",sort="latest",page=1,list=[],store={},cur,star=0,term="",live=!!TMDB_KEY;
+let genre="",lang="",sort="latest",page=1,list=[],store={},cur,star=0,term="",live=!!TMDB_KEY;
 try{store=JSON.parse(localStorage.getItem("cv")||"{}")}catch(e){}
 const save=()=>{try{localStorage.setItem("cv",JSON.stringify(store))}catch(e){}};
 const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -111,7 +116,7 @@ const map=m=>({id:"t"+m.id,title:m.title,year:(m.release_date||"").slice(0,4),ra
 function url(){
   if(term)return `${API}/search/movie?api_key=${TMDB_KEY}&query=${encodeURIComponent(term)}&page=${page}`;
   let u=`${API}/discover/movie?api_key=${TMDB_KEY}&page=${page}&include_adult=false`;
-  if(lang)u+=`&with_original_language=${lang}`;
+  if(lang)u+=`&with_original_language=${lang}`;if(genre)u+=`&with_genres=${genre}`;
   if(sort==="latest")u+=`&sort_by=primary_release_date.desc&primary_release_date.lte=${today}&vote_count.gte=${lang?1:3}`;
   if(sort==="popular")u+="&sort_by=popularity.desc";
   if(sort==="top")u+=`&sort_by=vote_average.desc&vote_count.gte=${lang?50:300}`;
@@ -156,25 +161,27 @@ async function cloudLoad(){
   const [p,r,l,a]=await Promise.all([sb.from("profiles").select("*").eq("id",id).maybeSingle(),sb.from("ratings").select("*").eq("user_id",id),sb.from("lists").select("*").eq("user_id",id),sb.from("admins").select("user_id").eq("user_id",id)]);
   const pr=p.data||{};DB.users[id]={name:pr.name||session.user.email.split("@")[0],email:session.user.email,av:pr.avatar||"🎬",bio:pr.bio||"",genres:pr.genres||[],langs:pr.langs||[],share:!!pr.share_profile};
   DB.rv={};DB.mv={};DB.fav={[id]:[]};DB.wl={[id]:[]};
-  (r.data||[]).forEach(x=>{DB.mv[x.movie_id]=sn(x);(DB.rv[x.movie_id]=DB.rv[x.movie_id]||{r:{}}).r[id]={s:x.score,t:x.review||""}});
-  (l.data||[]).forEach(x=>{DB.mv[x.movie_id]=sn(x);DB[x.kind==="fav"?"fav":"wl"][id].push(x.movie_id)});
+  (r.data||[]).forEach(x=>{DB.mv[x.movie_id]=sn(x);(DB.rv[x.movie_id]=DB.rv[x.movie_id]||{r:{}}).r[id]={s:x.score,t:x.review||"",d:x.updated_at}});
+  Object.keys(CL).forEach(k=>delete CL[k]);
+  (l.data||[]).forEach(x=>{DB.mv[x.movie_id]=sn(x);if(x.kind.startsWith("list:"))(CL[x.kind.slice(5)]=CL[x.kind.slice(5)]||[]).push(x.movie_id);else DB[x.kind==="fav"?"fav":"wl"][id].push(x.movie_id)});
   isAdmin=!!(a.data&&a.data.length);
 }
-async function cloudReviews(id){if(!sb)return;const {data}=await sb.from("ratings").select("user_id,user_name,score,review").eq("movie_id",id);if(!data||!cur||cur.id!==id)return;const e=DB.rv[id]=DB.rv[id]||{r:{}};data.forEach(x=>{e.r[x.user_id]={s:x.score,t:x.review||""};NAMES[x.user_id]=x.user_name});rv()}
+async function cloudReviews(id){if(!sb)return;const {data}=await sb.from("ratings").select("user_id,user_name,score,review").eq("movie_id",id);if(!data||!cur||cur.id!==id)return;const e=DB.rv[id]=DB.rv[id]||{r:{}};data.forEach(x=>{e.r[x.user_id]={s:x.score,t:x.review||""};NAMES[x.user_id]=x.user_name});const [lk,cm]=await Promise.all([sb.from("review_likes").select("review_user,user_id").eq("movie_id",id),sb.from("review_comments").select("*").eq("movie_id",id).order("created_at")]);RX[id]={likes:lk.data||[],comments:cm.data||[]};rv()}
 async function cloudAvgs(){if(!sb||!list.length)return;const {data}=await sb.from("ratings").select("user_id,movie_id,score,user_name").in("movie_id",list.map(m=>m.id));if(!data||!data.length)return;data.forEach(x=>{const e=DB.rv[x.movie_id]=DB.rv[x.movie_id]||{r:{}};e.r[x.user_id]=Object.assign({t:""},e.r[x.user_id],{s:x.score});NAMES[x.user_id]=x.user_name});draw()}
 const rowOf=m=>({movie_id:m.id,title:m.title,year:m.year,poster:m.poster,tmdb_rating:m.rating,overview:(m.overview||"").slice(0,400),genres:m.g||[]});
 async function hash(p,s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 const mineOf=id=>DB.rv[id]&&DB.rv[id].r[DB.session]||null;
 const cards=(a,sc)=>{a.forEach(m=>cache[m.id]=m);return a.map((m,i)=>{const r=mineOf(m.id);return `<div class="card" data-id="${m.id}" style="animation-delay:${i*30}ms"><div style="position:relative">${poster(m)}<span class="badge">★${(sc&&sc[m.id])||(r&&r.s)||avg(m)||m.rating||"–"}</span></div><h3>${esc(m.title)}</h3><small>${esc(m.year)}</small></div>`}).join("")};
-function nav(){const u=me();$("#nav").innerHTML=`<b class="px logo" id="lg">CINEVERSE</b><span><button id="nh">Home</button>${isAdmin?'<button id="nad" class="hl">Admin</button>':""}${u?`<button id="np">${u.av} ${esc(u.name.split(" ")[0])}</button>`:`<button id="nl">Log in</button><button id="ns" class="hl">Sign up</button>`}</span>`}
-$("#nav").onclick=e=>{const b=e.target.closest("button,b");if(!b)return;({lg:showHome,nh:showHome,np:showProfile,nad:showAdmin,nl:()=>openAuth("login"),ns:()=>openAuth("signup")})[b.id]()};
+function nav(){const u=me();$("#nav").innerHTML=`<b class="px logo" id="lg">CINEVERSE</b><span><button id="nh">Home</button>${isAdmin?'<button id="nad" class="hl">Admin</button>':""}${u&&sb?'<button id="nf">Feed</button>':""}${u?`<button id="np">${u.av} ${esc(u.name.split(" ")[0])}</button>`:`<button id="nl">Log in</button><button id="ns" class="hl">Sign up</button>`}</span>`}
+$("#nav").onclick=e=>{const b=e.target.closest("button,b");if(!b)return;({lg:showHome,nh:showHome,np:showProfile,nf:showFeed,nad:showAdmin,nl:()=>openAuth("login"),ns:()=>openAuth("signup")})[b.id]()};
 function showHome(){$("#prof").style.display="none";$("#home").style.display="block";scrollTo(0,0)}
 function openAuth(mode){
   const su=mode==="signup";
-  $("#abox").innerHTML=`<button class="x" id="ax" aria-label="Close">×</button><h2>${su?"CREATE ACCOUNT":"LOG IN"}</h2><div class="fm">${su?'<input id="an" placeholder="Your name">':""}<input id="ae" type="email" placeholder="Email"><input id="ap" type="password" placeholder="Password (min 6 characters)"><div id="aerr" class="err"></div><button class="go" id="asub">${su?"SIGN UP":"LOG IN"}</button><div class="meta">${su?"Have an account?":"New here?"} <button class="lk" id="asw">${su?"Log in":"Sign up"}</button></div></div>`;
+  $("#abox").innerHTML=`<button class="x" id="ax" aria-label="Close">×</button><h2>${su?"CREATE ACCOUNT":"LOG IN"}</h2><div class="fm">${su?'<input id="an" placeholder="Your name">':""}<input id="ae" type="email" placeholder="Email"><input id="ap" type="password" placeholder="Password (min 6 characters)"><div id="aerr" class="err"></div><button class="go" id="asub">${su?"SIGN UP":"LOG IN"}</button>${!su&&sb?'<button class="lk" id="afp">Forgot password?</button>':""}<div class="meta">${su?"Have an account?":"New here?"} <button class="lk" id="asw">${su?"Log in":"Sign up"}</button></div></div>`;
   $("#auth").classList.add("on");
   $("#ax").onclick=()=>$("#auth").classList.remove("on");
   $("#asw").onclick=()=>openAuth(su?"login":"signup");
+  const fp=$("#afp");if(fp)fp.onclick=async()=>{const em=$("#ae").value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(em))return $("#aerr").textContent="Type your email above first.";const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});$("#aerr").textContent=error?error.message:"Reset link sent — check your email."};
   $("#asub").onclick=async()=>{
     const em=$("#ae").value.trim().toLowerCase(),pw=$("#ap").value,err=t=>{$("#aerr").textContent=t};
     if(!/^\S+@\S+\.\S+$/.test(em))return err("Enter a valid email.");
@@ -215,33 +222,58 @@ async function recs(u){
 async function showProfile(){
   const u=me();if(!u)return openAuth("login");
   $("#home").style.display="none";$("#prof").style.display="block";scrollTo(0,0);
-  const mine=Object.keys(DB.rv).filter(id=>mineOf(id)&&DB.mv[id]).map(id=>({m:DB.mv[id],s:mineOf(id).s,t:mineOf(id).t}));
+  const mine=Object.keys(DB.rv).filter(id=>mineOf(id)&&DB.mv[id]).map(id=>({m:DB.mv[id],s:mineOf(id).s,t:mineOf(id).t,d:mineOf(id).d}));
   const tens=mine.filter(x=>x.s===10).map(x=>x.m),ids=k=>(DB[k][DB.session]||[]).map(id=>DB.mv[id]).filter(Boolean);
   const gc={};mine.filter(x=>x.s>=7).forEach(x=>x.m.g.forEach(g=>gc[g]=(gc[g]||0)+1));const top=Object.entries(gc).sort((a,b)=>b[1]-a[1])[0];
   const av=mine.length?(mine.reduce((a,b)=>a+b.s,0)/mine.length).toFixed(1):"–";
+  const bl=badges(mine.length,mine.filter(x=>x.t).length,tens.length,+av),bd=bl.length?`<div class="chips2 tastes bad">${bl.map(x=>`<span>${x}</span>`).join("")}</div>`:"";
+  const yr=new Date().getFullYear(),Y=mine.filter(x=>x.d&&new Date(x.d).getFullYear()===yr),yg={};Y.forEach(x=>x.m.g.forEach(g=>yg[g]=(yg[g]||0)+1));const ytg=Object.entries(yg).sort((a,b)=>b[1]-a[1])[0];
+  const wr=Y.length?`<h2 class="sh">🎁 YOUR ${yr} WRAPPED</h2><div class="stats"><div><b>${Y.length}</b>Movies rated</div><div><b>${(Y.reduce((a,b)=>a+b.s,0)/Y.length).toFixed(1)}</b>Avg score</div><div><b>${Y.filter(x=>x.s===10).length}</b>10/10s</div><div><b>${ytg?GEN[ytg[0]]||"–":"–"}</b>Top genre</div><div><b>${esc([...Y].sort((a,b)=>b.s-a.s)[0].m.title).slice(0,14)}</b>Top pick</div></div>`:"";
   const sec=(t,a,em)=>`<h2 class="sh">${t}</h2>${a.length?`<div class="grid mini">${cards(a)}</div>`:`<p class="meta pad">${em}</p>`}`;
   $("#prof").innerHTML=`<div class="pf"><div class="pfh"><div class="bigav">${u.av}</div><div><h2>${esc(u.name)}</h2><p class="meta">${esc(u.bio||"No bio yet.")}</p><button class="go sm" id="pe">EDIT PROFILE</button> <button class="go sm alt" id="po">LOG OUT</button></div></div>${sb?`<div class="sharebox"><button class="go sm" id="shtog">${u.share?"🔓 PUBLIC PROFILE — CLICK TO MAKE PRIVATE":"🔒 PRIVATE — MAKE MY PROFILE PUBLIC"}</button>${u.share?`<input id="shl" readonly value="${location.origin+location.pathname}?u=${DB.session}"><button class="go sm" id="shcp">COPY / SHARE LINK</button>`:""}</div>`:""}
   <div class="stats"><div><b>${mine.length}</b>Rated</div><div><b>${av}</b>Avg score</div><div><b>${tens.length}</b>10/10s</div><div><b>${mine.filter(x=>x.t).length}</b>Reviews</div><div><b>${top?GEN[top[0]]||"–":"–"}</b>Top genre</div></div>
   <div class="chips2 tastes">${u.genres.map(g=>`<span>${GEN[g]}</span>`).join("")}${u.langs.map(l=>`<span>${(LANGS.find(x=>x[0]===l)||[0,l])[1]}</span>`).join("")}</div>
-  <h2 class="sh">★ RECOMMENDED FOR YOU</h2><div class="grid mini" id="rec"><p class="meta pad">Finding movies you’ll love…</p></div>
-  ${sec("🏆 MY 10/10 MOVIES",tens,"Rate a movie 10/10 and it appears here.")}${sec("♥ FAVORITES",ids("fav"),"Tap ♡ Favorite on any movie.")}${sec("＋ WATCHLIST",ids("wl"),"Add movies to watch later.")}${sec("✎ MY REVIEWS",mine.filter(x=>x.t).map(x=>x.m),"Your written reviews show here.")}</div>`;
+  ${bd}${wr}<h2 class="sh">★ RECOMMENDED FOR YOU</h2><div class="grid mini" id="rec"><p class="meta pad">Finding movies you’ll love…</p></div>
+  ${sec("🏆 MY 10/10 MOVIES",tens,"Rate a movie 10/10 and it appears here.")}${sec("♥ FAVORITES",ids("fav"),"Tap ♡ Favorite on any movie.")}${sec("＋ WATCHLIST",ids("wl"),"Add movies to watch later.")}${Object.entries(CL).map(([n,a])=>sec("📋 "+esc(n).toUpperCase(),a.map(id=>DB.mv[id]).filter(Boolean),"")).join("")}${sec("✎ MY REVIEWS",mine.filter(x=>x.t).map(x=>x.m),"Your written reviews show here.")}</div>`;
   $("#pe").onclick=()=>editProfile(false);
   if(sb){$("#shtog").onclick=async()=>{u.share=!u.share;await sb.from("profiles").update({share_profile:u.share}).eq("id",DB.session);showProfile()};
     const cp=$("#shcp");if(cp)cp.onclick=async()=>{const url=$("#shl").value;try{if(navigator.share){await navigator.share({title:"My CineVerse ratings",text:"See my movie ratings on CineVerse",url});return}}catch(e){}try{await navigator.clipboard.writeText(url);cp.textContent="COPIED ✓"}catch(e){$("#shl").select()}}}$("#po").onclick=async()=>{if(sb)await sb.auth.signOut();DB.session=null;isAdmin=false;sv();nav();showHome()};
   const r=await recs(u),el=$("#rec");if(el)el.innerHTML=r.length?cards(r):"<p class='meta pad'>Pick genres in Edit Profile to get recommendations.</p>";
 }
-$("#prof").onclick=e=>{const c=e.target.closest(".card");if(c)openM(c.dataset.id)};
+$("#prof").onclick=e=>{const c=e.target.closest(".card");if(c)return openM(c.dataset.id);const u=e.target.closest("[data-u]");if(u&&sb)showPublic(u.dataset.u)};
 const paintStars=()=>document.querySelectorAll("#st b").forEach(b=>b.classList.toggle("on",+b.dataset.n<=star));
 function openM(id){
   cur=cache[id]||list.find(m=>m.id===id);if(!cur)return;
   const mine=mineOf(id)||{};star=mine.s||0;const ar=a=>(DB[a][DB.session]||[]).includes(id);
-  $("#box").innerHTML=`<button class="x" id="x" aria-label="Close">×</button><div>${poster(cur)}</div><div><h2>${esc(cur.title)}</h2><div class="meta">${esc(cur.year)} · Critics ★ ${cur.rating}${avg(cur)?" · Community ★ "+avg(cur):""}</div><p>${esc(cur.overview||"No synopsis yet.")}</p><div class="row"><button class="go sm" id="fv">${ar("fav")?"♥ Favorited":"♡ Favorite"}</button><button class="go sm" id="wl">${ar("wl")?"✓ In Watchlist":"+ Watchlist"}</button></div><b>Your rating (out of 10)</b><div class="stars" id="st">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<b data-n="${n}">★</b>`).join("")}</div><textarea id="tx" placeholder="Write your review (optional)…">${esc(mine.t||"")}</textarea><button class="go" id="sub">SAVE RATING</button><div class="meta" id="smsg"></div><div id="rv"></div></div>`;
-  paintStars();rv();$("#m").classList.add("on");cloudReviews(id);
+  $("#box").innerHTML=`<button class="x" id="x" aria-label="Close">×</button><div>${poster(cur)}</div><div><h2>${esc(cur.title)}</h2><div class="meta">${esc(cur.year)} · Critics ★ ${cur.rating}${avg(cur)?" · Community ★ "+avg(cur):""}</div><p>${esc(cur.overview||"No synopsis yet.")}</p><div id="det"></div><div class="row"><button class="go sm" id="fv">${ar("fav")?"♥ Favorited":"♡ Favorite"}</button><button class="go sm" id="wl">${ar("wl")?"✓ In Watchlist":"+ Watchlist"}</button></div>${sb?`<div class="row"><input class="ci" id="ln" list="lnl" placeholder="Custom list e.g. Best of 2026"><datalist id="lnl">${Object.keys(CL).map(n=>`<option value="${esc(n)}">`).join("")}</datalist><button class="go sm" id="lad">ADD / REMOVE</button></div>`:""}<b>Your rating (out of 10)</b><div class="stars" id="st">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<b data-n="${n}">★</b>`).join("")}</div><textarea id="tx" placeholder="Write your review (optional)…">${esc(mine.t||"")}</textarea><button class="go" id="sub">SAVE RATING</button><div class="meta" id="smsg"></div><div id="rv"></div></div>`;
+  paintStars();rv();$("#m").classList.add("on");cloudReviews(id);details(cur);
 }
-const rv=()=>{const r=(DB.rv[cur.id]||{r:{}}).r;$("#rv").innerHTML=Object.entries(r).filter(([k,x])=>x.t).map(([k,x])=>`<div class="rev"><b>${esc((DB.users[k]||{}).name||NAMES[k]||"User")}</b> <span style="color:var(--gold)">★ ${x.s}/10</span><br>${esc(x.t)}</div>`).join("")};
+const rv=()=>{const r=(DB.rv[cur.id]||{r:{}}).r,X=RX[cur.id]||{likes:[],comments:[]};$("#rv").innerHTML=Object.entries(r).filter(([k,x])=>x.t).map(([k,x])=>{
+  const nl=X.likes.filter(l=>l.review_user===k).length,liked=X.likes.some(l=>l.review_user===k&&l.user_id===DB.session),cs=X.comments.filter(c=>c.review_user===k);
+  return `<div class="rev"><b>${esc((DB.users[k]||{}).name||NAMES[k]||"User")}</b> <span style="color:var(--gold)">★ ${x.s}/10</span><br>${esc(x.t)}${sb?`<div class="row"><button class="go sm" data-lk="${k}">${liked?"♥":"♡"} ${nl}</button><button class="go sm" data-cm="${k}">💬 ${cs.length}</button></div><div style="display:${OPEN.has(k)?"block":"none"}">${cs.map(c=>`<div class="meta"><b>${esc(c.user_name)}:</b> ${esc(c.body)}${(c.user_id===DB.session||isAdmin)?` <button class="lk" data-dc="${c.id}">delete</button>`:""}</div>`).join("")}<div class="row"><input class="ci" id="ci-${k}" placeholder="Add a comment…"><button class="go sm" data-pc="${k}">POST</button></div></div>`:""}</div>`}).join("")};
 $("#box").onclick=e=>{
   const t=e.target;if(t.id==="x")return $("#m").classList.remove("on");
   const s=t.closest("#st b");if(s){star=+s.dataset.n;paintStars();return}
+  if(t.id==="trl"){$("#trv").innerHTML=`<iframe src="https://www.youtube.com/embed/${encodeURIComponent(t.dataset.k)}?autoplay=1" allowfullscreen allow="autoplay;encrypted-media" style="width:100%;aspect-ratio:16/9;border:3px solid var(--ink);margin-top:10px"></iframe>`;return}
+  const lk=t.closest("[data-lk]"),cm=t.closest("[data-cm]"),pc=t.closest("[data-pc]"),dc=t.closest("[data-dc]");
+  if(lk||cm||pc||dc){
+    if(!me()){$("#m").classList.remove("on");return openAuth("login")}
+    const X=RX[cur.id]=RX[cur.id]||{likes:[],comments:[]};
+    if(cm){const k=cm.dataset.cm;OPEN.has(k)?OPEN.delete(k):OPEN.add(k);return rv()}
+    if(lk){const k=lk.dataset.lk,i=X.likes.findIndex(l=>l.review_user===k&&l.user_id===DB.session);
+      if(i<0){X.likes.push({review_user:k,user_id:DB.session});sb.from("review_likes").insert({user_id:DB.session,review_user:k,movie_id:cur.id}).then(()=>{})}
+      else{X.likes.splice(i,1);sb.from("review_likes").delete().match({user_id:DB.session,review_user:k,movie_id:cur.id}).then(()=>{})}
+      return rv()}
+    if(pc){const k=pc.dataset.pc,b=$("#ci-"+k).value.trim();if(!b)return;
+      sb.from("review_comments").insert({review_user:k,movie_id:cur.id,user_id:DB.session,user_name:me().name,body:b.slice(0,500)}).select().single().then(r=>{if(r.data){X.comments.push(r.data);OPEN.add(k);rv()}});return}
+    if(dc){const id=dc.dataset.dc;sb.from("review_comments").delete().eq("id",id).then(()=>{X.comments=X.comments.filter(c=>String(c.id)!==id);rv()});return}
+  }
+  if(t.id==="lad"){
+    if(!me()){$("#m").classList.remove("on");return openAuth("login")}
+    const n=$("#ln").value.trim().slice(0,40);if(!n)return;const kind="list:"+n,a=CL[n]=CL[n]||[],i=a.indexOf(cur.id);DB.mv[cur.id]=snap(cur);
+    if(i<0){a.push(cur.id);sb.from("lists").insert(Object.assign(rowOf(cur),{user_id:DB.session,kind})).then(()=>{})}
+    else{a.splice(i,1);if(!a.length)delete CL[n];sb.from("lists").delete().match({user_id:DB.session,movie_id:cur.id,kind}).then(()=>{})}
+    $("#smsg").textContent=i<0?"Added to “"+n+"” ✓":"Removed from “"+n+"”";return}
   if(!["fv","wl","sub"].includes(t.id))return;
   if(!me()){$("#m").classList.remove("on");return openAuth("login")}
   if(t.id==="sub"){if(!star){$("#smsg").textContent="Pick a rating from 1 to 10 first.";return}
@@ -262,23 +294,57 @@ async function popup(){
 }
 $("#pop").onclick=()=>$("#pop").classList.add("off");
 popup();load();nav();
+if("serviceWorker" in navigator)navigator.serviceWorker.getRegistrations().then(r=>r.forEach(x=>x.unregister())).catch(()=>{});
+$("#gens").innerHTML='<button data-g="" class="on">All genres</button>'+Object.entries(GEN).map(([k,v])=>`<button data-g="${k}">${v}</button>`).join("");
+$("#gens").onclick=e=>{const b=e.target.closest("button");if(!b)return;document.querySelectorAll("#gens button").forEach(x=>x.classList.remove("on"));b.classList.add("on");genre=b.dataset.g;term="";$("#q").value="";load()};
+function badges(n,t,r10,a){const b=[];if(n>=1)b.push("🎬 First Rating");if(n>=10)b.push("🍿 10 Ratings");if(n>=50)b.push("🏆 50 Ratings");if(t>=1)b.push("✎ First Review");if(t>=10)b.push("📝 10 Reviews");if(r10>=1)b.push("💯 Perfect 10");if(n>=10&&a<6)b.push("🧐 Tough Critic");if(n>=10&&a>=8)b.push("😍 Easy to Please");return b}
+function newPass(){$("#abox").innerHTML='<h2>NEW PASSWORD</h2><div class="fm"><input id="np1" type="password" placeholder="New password (min 6 characters)"><div id="aerr" class="err"></div><button class="go" id="npsv">SAVE PASSWORD</button></div>';$("#auth").classList.add("on");$("#npsv").onclick=async()=>{const v=$("#np1").value;if(v.length<6)return $("#aerr").textContent="Minimum 6 characters.";const {error}=await sb.auth.updateUser({password:v});if(error)return $("#aerr").textContent=error.message;$("#auth").classList.remove("on");history.replaceState(null,"",location.pathname);await cloudLoad();nav();showProfile()}}
+async function details(m){
+  if(!live||!String(m.id).startsWith("t"))return;
+  try{const j=await (await fetch(`${API}/movie/${m.id.slice(1)}?api_key=${TMDB_KEY}&append_to_response=videos,credits,watch/providers`)).json();
+    if(!cur||cur.id!==m.id||!$("#det"))return;
+    const vs=(j.videos&&j.videos.results||[]).filter(v=>v.site==="YouTube"),tr=vs.find(v=>v.type==="Trailer")||vs[0];
+    const cast=(j.credits&&j.credits.cast||[]).slice(0,6).map(c=>c.name).join(", ");
+    const pr=(j["watch/providers"]&&j["watch/providers"].results&&j["watch/providers"].results.IN)||{},nm=a=>(a||[]).map(x=>x.provider_name).join(", ");
+    $("#det").innerHTML=`<div class="meta">${j.runtime?j.runtime+" min":""}${j.genres&&j.genres.length?" · "+j.genres.map(g=>esc(g.name)).join(", "):""}${j.tagline?"<br><i>"+esc(j.tagline)+"</i>":""}</div>${cast?`<div class="meta"><b>Cast:</b> ${esc(cast)}</div>`:""}<div class="meta"><b>Where to watch (India):</b> ${pr.flatrate?"Stream: "+esc(nm(pr.flatrate)):""}${pr.rent?" · Rent: "+esc(nm(pr.rent)):""}${pr.buy?" · Buy: "+esc(nm(pr.buy)):""}${!pr.flatrate&&!pr.rent&&!pr.buy?"not listed yet":""} <small>(JustWatch)</small></div>${tr?`<button class="go sm" id="trl" data-k="${esc(tr.key)}">▶ WATCH TRAILER</button><div id="trv"></div>`:""}`;
+  }catch(e){}
+}
+async function showFeed(){
+  if(!me()||!sb)return openAuth("login");
+  $("#home").style.display="none";$("#prof").style.display="block";scrollTo(0,0);
+  $("#prof").innerHTML='<div class="pf"><h2>FRIENDS FEED</h2><div class="sharebox"><input id="fq" placeholder="Find people by name…"><button class="go sm" id="fgo">SEARCH</button></div><div id="fres"></div><h2 class="sh">LATEST FROM PEOPLE YOU FOLLOW</h2><div id="ffeed"><p class="meta">Loading…</p></div></div>';
+  $("#fgo").onclick=async()=>{const q=$("#fq").value.trim().replace(/[%_]/g,"");if(!q)return;const {data}=await sb.from("public_profiles").select("id,name,avatar,bio").ilike("name","%"+q+"%").limit(12);$("#fres").innerHTML=(data||[]).map(p=>`<div class="rev"><button class="lk" data-u="${p.id}">${esc(p.avatar||"🎬")} ${esc(p.name)}</button> <span class="meta">${esc(p.bio||"")}</span></div>`).join("")||'<p class="meta">No public profiles found.</p>'};
+  const {data:f}=await sb.from("follows").select("following").eq("follower",DB.session),ids=(f||[]).map(x=>x.following);
+  if(!ids.length){$("#ffeed").innerHTML='<p class="meta pad">Follow people to see what they rate. Search above, or open a friend’s shared profile link and click Follow.</p>';return}
+  const {data:r}=await sb.from("ratings").select("*").in("user_id",ids).order("updated_at",{ascending:false}).limit(40);
+  $("#ffeed").innerHTML=(r||[]).map(x=>`<div class="rev"><button class="lk" data-u="${x.user_id}">${esc(x.user_name)}</button> rated <b>${esc(x.title)}</b> <span style="color:var(--gold)">★ ${x.score}/10</span>${x.review?"<br>"+esc(x.review):""}</div>`).join("")||'<p class="meta pad">No ratings yet from people you follow.</p>';
+}
+function ft(){
+  $("#ft").innerHTML=`<div class="ftin"><b class="px">CINEVERSE</b><span class="meta">Retro movie reviews from every language.</span><div><button class="lk" id="fab">About</button> · <button class="lk" id="fpr">Privacy</button>${CONTACT?` · <a href="mailto:${esc(CONTACT)}">Contact</a>`:""}</div><small class="meta">This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability data by JustWatch.</small></div>`;
+  const pg=(t,b)=>{$("#abox").innerHTML=`<button class="x" id="ax" aria-label="Close">×</button><h2>${t}</h2>${b}`;$("#auth").classList.add("on");$("#ax").onclick=()=>$("#auth").classList.remove("on")};
+  $("#fab").onclick=()=>pg("ABOUT","<p>CineVerse is a community site to discover movies from every language and state, rate them out of 10, write reviews, and share your taste with friends.</p>");
+  $("#fpr").onclick=()=>pg("PRIVACY","<p><b>What we collect:</b> your name, email address and password (the password is stored only as a secure hash by our login provider; nobody, including the site owner, can read it), plus your ratings, reviews, favorites, lists and follows.</p><p><b>What is public:</b> your name, ratings and reviews appear next to movies. Your profile page is public only if you switch it on. Your email and watchlist are never shown to other users.</p><p><b>How we use it:</b> to run your account and show your activity. We do not sell your data or send marketing email without your consent.</p><p><b>Delete your data:</b> contact the site owner and your account and reviews will be removed.</p>")
+}
+ft();
 if(sb){cloudLoad().then(()=>nav()).catch(()=>{});const pu=new URLSearchParams(location.search).get("u");if(pu)showPublic(pu)}
 async function showPublic(uid){
   $("#home").style.display="none";$("#prof").style.display="block";
   $("#prof").innerHTML='<div class="pf"><p class="meta">Loading profile…</p></div>';
   const {data:p}=await sb.from("public_profiles").select("*").eq("id",uid).maybeSingle();
   if(!p){$("#prof").innerHTML='<div class="pf"><h2>PROFILE NOT FOUND</h2><p class="meta">This profile is private or does not exist.</p></div>';return}
-  const [r,l]=await Promise.all([sb.from("ratings").select("*").eq("user_id",uid).order("score",{ascending:false}),sb.from("lists").select("*").eq("user_id",uid).eq("kind","fav")]);
+  const [r,l,fw]=await Promise.all([sb.from("ratings").select("*").eq("user_id",uid).order("score",{ascending:false}),sb.from("lists").select("*").eq("user_id",uid).neq("kind","wl"),sb.from("follows").select("follower").eq("following",uid)]);
   const R=r.data||[],sc={};R.forEach(x=>{sc[x.movie_id]=x.score});
-  const M=R.map(sn),tens=M.filter(m=>sc[m.id]===10),favs=(l.data||[]).map(sn);
+  const M=R.map(sn),tens=M.filter(m=>sc[m.id]===10),favs=(l.data||[]).filter(x=>x.kind==="fav").map(sn),F=fw.data||[],isF=F.some(x=>x.follower===DB.session),LS={};
+  (l.data||[]).filter(x=>x.kind.startsWith("list:")).forEach(x=>(LS[x.kind.slice(5)]=LS[x.kind.slice(5)]||[]).push(sn(x)));
   const av=R.length?(R.reduce((a,b)=>a+b.score,0)/R.length).toFixed(1):"–";
   const sec=(t,a,em)=>`<h2 class="sh">${t}</h2>${a.length?`<div class="grid mini">${cards(a,sc)}</div>`:`<p class="meta pad">${em}</p>`}`;
   const rev=R.filter(x=>x.review).slice(0,10).map(x=>`<div class="rev"><b>${esc(x.title)}</b> <span style="color:var(--gold)">★ ${x.score}/10</span><br>${esc(x.review)}</div>`).join("");
-  $("#prof").innerHTML=`<div class="pf"><div class="pfh"><div class="bigav">${esc(p.avatar||"🎬")}</div><div><h2>${esc(p.name)}</h2><p class="meta">${esc(p.bio||"")}</p><button class="go sm" id="jn">JOIN CINEVERSE</button></div></div>
+  $("#prof").innerHTML=`<div class="pf"><div class="pfh"><div class="bigav">${esc(p.avatar||"🎬")}</div><div><h2>${esc(p.name)}</h2><p class="meta">${esc(p.bio||"")}</p>${me()?(DB.session!==uid?`<button class="go sm" id="fol">${isF?"✓ FOLLOWING":"+ FOLLOW"}</button>`:""):'<button class="go sm" id="jn">JOIN CINEVERSE</button>'} <span class="meta">${F.length} follower${F.length===1?"":"s"}</span></div></div>
   <div class="stats"><div><b>${R.length}</b>Rated</div><div><b>${av}</b>Avg score</div><div><b>${tens.length}</b>10/10s</div><div><b>${R.filter(x=>x.review).length}</b>Reviews</div></div>
   <div class="chips2 tastes">${(p.genres||[]).map(g=>`<span>${GEN[g]||""}</span>`).join("")}${(p.langs||[]).map(x=>`<span>${(LANGS.find(y=>y[0]===x)||[0,x])[1]}</span>`).join("")}</div>
-  ${sec("🏆 10/10 MOVIES",tens,"No 10/10 movies yet.")}${sec("♥ FAVORITE MOVIES",favs,"No favorites shared yet.")}${sec("★ ALL RATINGS",M.slice(0,60),"No ratings yet.")}<h2 class="sh">✎ REVIEWS</h2>${rev||'<p class="meta pad">No written reviews yet.</p>'}</div>`;
-  $("#jn").onclick=()=>{history.replaceState(null,"",location.pathname);showHome();openAuth("signup")};
+  ${(()=>{const b=badges(R.length,R.filter(x=>x.review).length,tens.length,+av);return b.length?`<div class="chips2 tastes bad">${b.map(x=>`<span>${x}</span>`).join("")}</div>`:""})()}${sec("🏆 10/10 MOVIES",tens,"No 10/10 movies yet.")}${sec("♥ FAVORITE MOVIES",favs,"No favorites shared yet.")}${Object.entries(LS).map(([n,a])=>sec("📋 "+esc(n).toUpperCase(),a,"")).join("")}${sec("★ ALL RATINGS",M.slice(0,60),"No ratings yet.")}<h2 class="sh">✎ REVIEWS</h2>${rev||'<p class="meta pad">No written reviews yet.</p>'}</div>`;
+  const jn=$("#jn");if(jn)jn.onclick=()=>{history.replaceState(null,"",location.pathname);showHome();openAuth("signup")};
+  const fo=$("#fol");if(fo)fo.onclick=async()=>{if(isF)await sb.from("follows").delete().match({follower:DB.session,following:uid});else await sb.from("follows").insert({follower:DB.session,following:uid});showPublic(uid)};
 }
 async function showAdmin(){
   if(!sb||!isAdmin)return;
@@ -290,13 +356,14 @@ async function showAdmin(){
   const av=R.length?(R.reduce((a,b)=>a+b.score,0)/R.length).toFixed(1):"–";
   const tm={};R.forEach(x=>tm[x.title]=(tm[x.title]||0)+1);const top=Object.entries(tm).sort((a,b)=>b[1]-a[1])[0];
   const d=x=>(x||"").slice(0,16).replace("T"," ");
-  const tbl=(h,rows)=>`<div style="overflow-x:auto"><table class="tb"><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${rows.map(w=>`<tr>${w.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table></div>`;
-  const rrows=R.map(x=>[d(x.updated_at),(by[x.user_id]||{}).name||x.user_name,(by[x.user_id]||{}).email||"",x.title,x.score+"/10",x.review||""]);
+  const tbl=(h,rows)=>`<div style="overflow-x:auto"><table class="tb"><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${rows.map(w=>`<tr>${w.map(c=>`<td>${c&&c.h?c.h:esc(c)}</td>`).join("")}</tr>`).join("")}</table></div>`;
+  const rrows=R.map(x=>[d(x.updated_at),(by[x.user_id]||{}).name||x.user_name,(by[x.user_id]||{}).email||"",x.title,x.score+"/10",x.review||"",{h:`<button class="go sm alt" data-del="${x.user_id}|${x.movie_id}">DELETE</button>`}]);
   $("#prof").innerHTML=`<div class="pf"><h2>ADMIN DASHBOARD</h2><div class="stats"><div><b>${U.length}</b>Users</div><div><b>${R.length}</b>Ratings</div><div><b>${R.filter(x=>x.review).length}</b>Written reviews</div><div><b>${av}</b>Avg score</div><div><b>${L.length}</b>Fav + watchlist</div><div><b>${top?esc(top[0]).slice(0,14):"–"}</b>Most rated</div></div>
   <button class="go sm" id="csv">DOWNLOAD REVIEWS CSV</button>
-  <h2 class="sh">ALL REVIEWS (WHO REVIEWED WHAT)</h2>${tbl(["Date","User","Email","Movie","Score","Review"],rrows)}
+  <h2 class="sh">ALL REVIEWS (WHO REVIEWED WHAT)</h2>${tbl(["Date","User","Email","Movie","Score","Review","Action"],rrows)}
   <h2 class="sh">ALL USERS</h2>${tbl(["Joined","Name","Email","Ratings","Genres","Languages"],U.map(u=>[d(u.created_at),u.name,u.email,cnt[u.id]||0,(u.genres||[]).map(g=>GEN[g]).join(", "),(u.langs||[]).join(", ")]))}</div>`;
-  $("#csv").onclick=()=>{const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const c=[["Date","User","Email","Movie","Score","Review"],...rrows].map(w=>w.map(q).join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([c],{type:"text/csv"}));a.download="cineverse-reviews.csv";a.click()};
+  $("#csv").onclick=()=>{const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const c=[["Date","User","Email","Movie","Score","Review"],...rrows.map(w=>w.slice(0,6))].map(w=>w.map(q).join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([c],{type:"text/csv"}));a.download="cineverse-reviews.csv";a.click()};
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(b.dataset.s!=="1"){b.dataset.s="1";b.textContent="SURE?";return}const [u,m]=b.dataset.del.split("|");await sb.from("ratings").delete().match({user_id:u,movie_id:m});showAdmin()});
 }
 </script>
 </body>
